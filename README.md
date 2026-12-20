@@ -1,5 +1,6 @@
 # TRINETRA — Multi-Wavelength Space-to-Ground EO & Physics-Regularized Air-Quality PINN
 
+[![CI](https://github.com/human1sh/TRINETRA/actions/workflows/ci.yml/badge.svg)](https://github.com/human1sh/TRINETRA/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.1%2B-ee4c2c.svg)](https://pytorch.org/)
 [![ONNX Runtime](https://img.shields.io/badge/ONNX%20Runtime-FP32%20%2F%20INT8-005CED.svg)](https://onnxruntime.ai/)
@@ -64,6 +65,16 @@ Trained with hybrid log-space + linear Huber loss plus the exact autograd wind-d
 | **ONNX INT8** | **`29.47 KB`** | **`0.326 ms` (1.19×)** | `786.1k samples/s` | **`0.6137`** | **PASS** ($\Delta R^2=+0.0004$, $\Delta\text{MAE}=+0.006$) |
 
 ---
+
+## Production Serving & CI (`src/deploy/api.py`, `Dockerfile`)
+
+Minimal FastAPI service wrapping the **`29.47 KB` INT8 ONNX** `TrinetraPravaahPINN` model (`/health` + `/predict` with strict 25-feature validation):
+
+```bash
+docker build -t trinetra-api .
+docker run -p 8000:8000 -v $(pwd)/outputs/trinetra/models:/app/models:ro trinetra-api
+# POST /predict {"features": [[...25 floats...]]}
+```
 
 ## Quickstart
 
