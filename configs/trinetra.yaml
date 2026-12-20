@@ -1,0 +1,133 @@
+project:
+  name: TRINETRA
+  subtitle: "Multi-Wavelength Space-to-Ground EO + Physics-Regularized Air-Quality PINN"
+  seed: 42
+  seeds: [42, 101, 202]
+
+paths:
+  cpcb_raw_dir: data/cpcb/raw
+  cpcb_processed_dir: data/cpcb/processed
+  isro_sample_dir: data/isro_sample
+  isro_burning_dir: data/isro_burning
+  outputs_dir: outputs/trinetra
+  figures_dir: outputs/trinetra/figures
+  reports_dir: outputs/trinetra/reports
+  models_dir: outputs/trinetra/models
+
+data:
+  source_name: "Vonter/india-cpcb-aqi (CPCB CAAQM Official Repository Mirror)"
+  base_url: "https://github.com/Vonter/india-cpcb-aqi/releases/download/{year}/cpcb-air-quality-{year}.parquet"
+  years: [2019, 2020, 2021, 2022, 2023, 2024, 2025]
+  timezone: "Asia/Kolkata"
+  region_clusters:
+    Chennai:
+      state: "Tamil Nadu"
+      cities: ["Chennai"]
+      lat: 13.08
+      lon: 80.27
+    Nagpur:
+      state: "Maharashtra"
+      cities: ["Nagpur"]
+      lat: 21.15
+      lon: 79.09
+    Delhi-NCR:
+      state_cities:
+        Delhi: ["Delhi"]
+        Haryana: ["Gurugram", "Faridabad"]
+        Uttar Pradesh: ["Noida", "Ghaziabad", "Greater Noida"]
+      lat: 28.61
+      lon: 77.21
+    Punjab-Source:
+      state: "Punjab"
+      cities: ["Ludhiana", "Patiala", "Amritsar"]
+      lat: 30.90
+      lon: 75.85
+    MP-Source:
+      state: "Madhya Pradesh"
+      cities: ["Bhopal", "Indore"]
+      lat: 23.26
+      lon: 77.41
+  min_subhourly_obs: 1
+  bounds:
+    pm25: [0.5, 1200.0]
+    pm10: [1.0, 2000.0]
+    ws: [0.0, 35.0]
+    rh: [1.0, 100.0]
+    at: [-5.0, 55.0]
+    sr: [0.0, 1400.0]
+    no2: [0.0, 1000.0]
+    so2: [0.0, 1000.0]
+    co: [0.0, 50.0]
+    ozone: [0.0, 500.0]
+  min_station_valid_rows: 1000
+  target_col: "pm25"
+  optional_target_col: "pm10"
+  meteo_features: ["ws", "rh", "at", "sr", "pblh"]
+  copollutant_features: ["no2", "so2", "co", "ozone"]
+  satellite_features:
+    - "frp_insat"
+    - "frp_lag24"
+    - "frp_lag48"
+    - "burn_area_sar"
+    - "aod_plume_ocm3"
+    - "fuel_mask_opt"
+
+satellite:
+  firms_url_template: "https://firms.modaps.eosdis.nasa.gov/data/country/modis/{year}/modis_{year}_India.csv"
+  era5_url: "https://archive-api.open-meteo.com/v1/archive"
+  # Upwind bounding boxes [lat_min, lat_max, lon_min, lon_max] for real satellite fire aggregation
+  upwind_boxes:
+    Delhi-NCR: [29.2, 32.5, 73.8, 77.2]      # Punjab & Haryana parali belt NW of Delhi
+    Punjab-Source: [29.5, 32.5, 73.8, 76.8]  # Core Punjab paddy/wheat belt
+    Nagpur: [21.2, 24.8, 76.5, 81.2]         # Vidarbha / MP / Chhattisgarh stubble & forest belt
+    MP-Source: [21.8, 25.2, 75.0, 79.5]      # Malwa / Narmada Valley wheat & paddy belt
+    Chennai: [12.0, 14.2, 78.8, 80.4]        # Coastal Tamil Nadu negative control
+  upwind_sectors:
+    Delhi-NCR: {center_deg: 315.0, half_width_deg: 55.0, peak_kharif_doy: 308.0, peak_rabi_doy: 120.0}
+    Punjab-Source: {center_deg: 300.0, half_width_deg: 90.0, peak_kharif_doy: 306.0, peak_rabi_doy: 118.0}
+    Nagpur: {center_deg: 350.0, half_width_deg: 75.0, peak_kharif_doy: 315.0, peak_rabi_doy: 115.0}
+    MP-Source: {center_deg: 315.0, half_width_deg: 90.0, peak_kharif_doy: 312.0, peak_rabi_doy: 112.0}
+    Chennai: {center_deg: 290.0, half_width_deg: 45.0, peak_kharif_doy: 310.0, peak_rabi_doy: 115.0}
+
+splits:
+  temporal_train_end_year: 2023
+  temporal_val_year: 2024
+  temporal_test_year: 2025
+  spatial_val_fraction: 0.15
+  spatial_test_fraction: 0.20
+
+physics:
+  naaqs_annual_pm25: 40.0
+  naaqs_24h_pm25: 60.0
+  who_annual_pm25: 5.0
+  grap_iv_severe_pm25: 250.0
+  wind_col: "ws"
+  monotonicity_eps: 0.0
+
+model:
+  hidden_dims: [64, 64, 32]
+  dropout: 0.05
+  residual_scale_init: 1.2
+  epochs: 16
+  batch_size: 2048
+  lr: 0.0025
+  weight_decay: 0.0001
+  patience: 5
+  lam_mono_grid: [0.0, 5.0]
+  default_lam_mono: 5.0
+  log_loss_weight: 0.45
+  severity_weight_alpha: 1.5
+  severity_threshold_ugm3: 180.0
+  max_train_rows: 180000
+  val_eval_subsample: 50000
+
+conformal:
+  alpha: 0.10   # 90% distribution-free split conformal prediction intervals
+
+onnx:
+  opset: 17
+  batch_size: 256
+  warmup_runs: 15
+  benchmark_runs: 80
+  max_r2_drift: 0.005
+  max_mae_drift_ugm3: 0.5

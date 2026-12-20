@@ -18,6 +18,8 @@ ENV/
 
 # Large geospatial datasets (do not commit raw imagery to GitHub)
 data/
+topic15/
+Topic15.pdf
 
 # Intermediate pipeline outputs and models
 outputs/
@@ -25,6 +27,11 @@ outputs/
 *.onnx.data
 *.data
 
-# Keep publication figures committed
+# Keep publication figures & JSON reports committed
 !results/
 !results/*.png
+!outputs/trinetra/
+!outputs/trinetra/figures/
+!outputs/trinetra/figures/*.png
+!outputs/trinetra/reports/
+!outputs/trinetra/reports/*.json
