@@ -21,7 +21,6 @@ import pandas as pd
 import torch
 from torch.utils.data import DataLoader, TensorDataset
 
-from .edge_benchmark import latency_ms, model_size_mb
 from .isro_data import (
     ISROScene,
     compute_common_grid,
@@ -50,6 +49,32 @@ from .radiometric import (
     radiometric_metrics,
     seamline_jump,
 )
+
+
+def _latency_ms(onnx_path: str | Path, sample: np.ndarray, warmup: int = 3, runs: int = 20) -> tuple[float, float]:
+    """Measure median and p90 ONNX Runtime CPU inference latency in milliseconds."""
+    import onnxruntime as ort
+
+    sess = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
+    inp_name = sess.get_inputs()[0].name
+    x = sample[None, ...].astype(np.float32) if sample.ndim == 3 else sample.astype(np.float32)
+    for _ in range(warmup):
+        sess.run(None, {inp_name: x})
+    times = []
+    for _ in range(runs):
+        t0 = time.perf_counter()
+        sess.run(None, {inp_name: x})
+        times.append((time.perf_counter() - t0) * 1000.0)
+    return float(np.median(times)), float(np.percentile(times, 90))
+
+
+def _model_size_mb(path: str | Path) -> float:
+    p = Path(path)
+    total = p.stat().st_size if p.exists() else 0
+    sidecar = p.with_suffix(p.suffix + ".data")
+    if sidecar.exists():
+        total += sidecar.stat().st_size
+    return round(total / (1024.0 * 1024.0), 4)
 
 
 def _extract_patches(inp: np.ndarray, ref: np.ndarray, overlap: np.ndarray,
@@ -186,8 +211,8 @@ def benchmark_trained_onnx(model: RadNormUNet, calib_patches: list[np.ndarray],
     )
 
     x0 = calib_patches[0]
-    f_med, f_p90 = latency_ms(fp32_path, x0, warmup=3, runs=20)
-    i_med, i_p90 = latency_ms(int8_path, x0, warmup=3, runs=20)
+    f_med, f_p90 = _latency_ms(fp32_path, x0, warmup=3, runs=20)
+    i_med, i_p90 = _latency_ms(int8_path, x0, warmup=3, runs=20)
 
     sf = ort.InferenceSession(fp32_path, providers=["CPUExecutionProvider"])
     sq = ort.InferenceSession(int8_path, providers=["CPUExecutionProvider"])
@@ -215,8 +240,8 @@ def benchmark_trained_onnx(model: RadNormUNet, calib_patches: list[np.ndarray],
         "int8_median_ms": round(i_med, 2),
         "int8_p90_ms": round(i_p90, 2),
         "speedup_fp32_over_int8": round(f_med / max(i_med, 1e-6), 2),
-        "fp32_size_mb": model_size_mb(fp32_path),
-        "int8_size_mb": model_size_mb(int8_path),
+        "fp32_size_mb": _model_size_mb(fp32_path),
+        "int8_size_mb": _model_size_mb(int8_path),
         "fp32_test_psnr_db": round(float(np.mean(fp32_psnr)), 2),
         "int8_test_psnr_db": round(float(np.mean(int8_psnr)), 2),
         "psnr_drop_db": round(float(np.mean(fp32_psnr) - np.mean(int8_psnr)), 3),
