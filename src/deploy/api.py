@@ -47,8 +47,27 @@ class PredictResponse(BaseModel):
     model: str
 
 
-# Default per-cluster 90% conformal half-widths (updated from hard_mono_and_dropout.json when present)
+# Per-cluster 90% adaptive split-conformal half-widths (ug/m^3) from Temporal OOD 2025 calibration
 _DEFAULT_HALFWIDTH = 36.0
+_CLUSTER_HALFWIDTHS = {
+    "Delhi-NCR": 93.01,
+    "Nagpur": 32.76,
+    "Chennai": 30.19,
+    "Punjab-Source": 39.98,
+    "MP-Source": 35.53,
+}
+_CLUSTER_ORDER = ["Delhi-NCR", "Nagpur", "Chennai", "Punjab-Source", "MP-Source"]
+# Cluster one-hot indices in raw 25-feature vector
+_CLUSTER_OH_SLICE = slice(14, 19)
+
+
+def _cluster_halfwidth(row: np.ndarray) -> tuple[str, float]:
+    oh = row[_CLUSTER_OH_SLICE]
+    if float(np.max(oh)) > 0.5:
+        idx = int(np.argmax(oh))
+        name = _CLUSTER_ORDER[idx]
+        return name, _CLUSTER_HALFWIDTHS[name]
+    return "unknown", _DEFAULT_HALFWIDTH
 
 
 def _grap_tier(pm: float) -> str:
@@ -90,10 +109,11 @@ def predict(req: PredictRequest) -> PredictResponse:
     inp_name = sess.get_inputs()[0].name
     preds = sess.run(None, {inp_name: arr})[0].reshape(-1)
     pm_vals = [round(float(v), 3) for v in preds]
+    hws = [_cluster_halfwidth(arr[i])[1] for i in range(len(pm_vals))]
     return PredictResponse(
         pm25_ugm3=pm_vals,
-        p10_ugm3=[round(max(0.0, v - _DEFAULT_HALFWIDTH), 3) for v in pm_vals],
-        p90_ugm3=[round(v + _DEFAULT_HALFWIDTH, 3) for v in pm_vals],
+        p10_ugm3=[round(max(0.0, v - hw), 3) for v, hw in zip(pm_vals, hws)],
+        p90_ugm3=[round(v + hw, 3) for v, hw in zip(pm_vals, hws)],
         grap_tier=[_grap_tier(v) for v in pm_vals],
         dominant_driver=[_dominant_driver(arr[i]) for i in range(len(pm_vals))],
         n_samples=int(len(pm_vals)),

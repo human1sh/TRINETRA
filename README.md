@@ -51,6 +51,15 @@ Trained with hybrid log-space + linear Huber loss plus the exact autograd wind-d
 
 ![Hard-Monotonic PINN & Adaptive Conformal SLAs](outputs/trinetra/figures/21_hard_mono_dropout_and_adaptive_uq.png)
 
+### 1c. Feature Ablation, `INSAT-3DR` Numeric Stats, Ensemble & Lead-Time Forecasting (`scripts/eval_v3_upgrades.py`)
+- **4-Stage Feature Ablation (Temporal OOD 2025):** `Ground-only` (`R² 0.6008 / MAE 32.21`) → `+ERA5 PBLH` (`0.6035 / 32.00`) → `+Satellite Fire/Plume` (`0.6033 / 31.76`) → **`Full` (`0.6042 / 31.64`, monotonic MAE drop `−0.58 µg/m³`)**.
+- **3-Seed `HardMonoPINN` Ensemble (Spatial Held-Out):** **`R² = 0.6154`** (up from `0.6085` single seed), **`MAE = 31.76 µg/m³`**, **`0.00%` wind-dilution & negative violations**.
+- **Lead-Time Forecasting (`>502k` hrs/horizon, Temporal 2025):** **`+0h` `R² 0.6074 / MAE 31.50 / F1 0.475`** · **`+24h` `R² 0.5521 / MAE 33.57 / F1 0.358`** · **`+48h` `R² 0.5264 / MAE 34.34 / F1 0.101`**.
+- **Real `MOSDAC INSAT-3DR` (`3RIMG_L1C_ASIA_MER`) `MIR−TIR1` Numeric Extraction:** `Nov 18, 2024` (`2.81M` valid px, `p50=257.0`, `p99.5=335.0`, **`17,238` extreme hotspot px**) vs. `Apr 24, 2025` (`2.80M` valid px, `p50=204.0`, `p99.5=290.0`, **`15,421` extreme hotspot px**).
+- **Per-Cluster API Conformal Widths:** `src/deploy/api.py` now maps each request's cluster one-hot vector directly to its calibrated 90% half-width (`±30.19` Chennai, `±32.76` Nagpur, `±35.53` MP-Source, `±39.98` Punjab-Source, `±93.01` Delhi-NCR).
+
+![Feature Ablation & Lead-Time Forecasting](outputs/trinetra/figures/22_v3_ablation_and_forecast_skill.png)
+
 ### 2. Learned Physics & Real-Satellite Scientific Findings
 * **Synoptic Transport Lags Dominate Instantaneous Fires:** Across both Temporal and Spatial splits on real NASA FIRMS data, the PINN learned **`frp_lag48` (`2.20`) > `frp_lag24` (`2.01`) > `burn_area_sar` (`1.81`) > `fuel_mask_opt` (`1.53`) > `frp_insat` (`1.33`) > `aod_plume_ocm3` (`0.94`)**, confirming multi-day upwind smoke transport.
 * **Learned Per-Cluster Basin Physics:** `Delhi-NCR` learned the highest background floor (`C_bg = 22.95 µg/m³`) and lowest mixing velocity (`v0 = 0.96 m/s`), while coastal `Chennai` learned the lowest floor (`15.34 µg/m³`) and higher ventilation (`1.59–2.23 m/s`), with ERA5 boundary-layer dilution `beta_pblh = 0.345 / km`.
