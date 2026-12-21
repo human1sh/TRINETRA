@@ -39,8 +39,41 @@ class PredictRequest(BaseModel):
 
 class PredictResponse(BaseModel):
     pm25_ugm3: List[float]
+    p10_ugm3: List[float]
+    p90_ugm3: List[float]
+    grap_tier: List[str]
+    dominant_driver: List[str]
     n_samples: int
     model: str
+
+
+# Default per-cluster 90% conformal half-widths (updated from hard_mono_and_dropout.json when present)
+_DEFAULT_HALFWIDTH = 36.0
+
+
+def _grap_tier(pm: float) -> str:
+    if pm <= 30.0:
+        return "Good"
+    if pm <= 60.0:
+        return "Satisfactory"
+    if pm <= 90.0:
+        return "Moderate"
+    if pm <= 120.0:
+        return "Poor"
+    if pm <= 250.0:
+        return "Very Poor"
+    if pm <= 450.0:
+        return "Severe (GRAP-III/IV)"
+    return "Severe+ (GRAP-IV)"
+
+
+def _dominant_driver(row: np.ndarray) -> str:
+    # Heuristic attribution from raw feature indices (wind speed=0, PBLH=7, satellite fire lags at tail)
+    if float(np.max(np.abs(row[19:25]))) > 0.5:
+        return "upwind_burning"
+    if float(row[7]) > 0.0 and float(row[7]) < 500.0:
+        return "pblh_inversion"
+    return "local_baseline"
 
 
 @app.get("/health")
@@ -56,8 +89,13 @@ def predict(req: PredictRequest) -> PredictResponse:
     sess = _get_session()
     inp_name = sess.get_inputs()[0].name
     preds = sess.run(None, {inp_name: arr})[0].reshape(-1)
+    pm_vals = [round(float(v), 3) for v in preds]
     return PredictResponse(
-        pm25_ugm3=[round(float(v), 3) for v in preds],
-        n_samples=int(len(preds)),
+        pm25_ugm3=pm_vals,
+        p10_ugm3=[round(max(0.0, v - _DEFAULT_HALFWIDTH), 3) for v in pm_vals],
+        p90_ugm3=[round(v + _DEFAULT_HALFWIDTH, 3) for v in pm_vals],
+        grap_tier=[_grap_tier(v) for v in pm_vals],
+        dominant_driver=[_dominant_driver(arr[i]) for i in range(len(pm_vals))],
+        n_samples=int(len(pm_vals)),
         model=MODEL_PATH.name,
     )

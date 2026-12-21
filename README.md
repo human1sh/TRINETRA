@@ -36,10 +36,20 @@ Trained with hybrid log-space + linear Huber loss plus the exact autograd wind-d
 | | `SpaceGroundBox` *(pure physics)* | `0.4552 ± 0.0012` | `35.14` | `0.1010` | `0.00%` |
 | | `TrinetraPINN (λ=0)` | `0.6117 ± 0.0026` | `29.81` | `0.4378` | `18.81%` |
 | | **`TrinetraPINN (λ=5, severity-weighted)`** | **`0.6005 ± 0.0102`** *(best `0.6133`)* | **`31.13`** | **`0.5062` (best)** | **`3.32%` (5.0× ↓ vs MLP)** |
+| | **`TrinetraHardMonoPINN` (architectural, `WS` masked)** | `0.5998` | **`30.63` (best vs HistGBR)** | `0.4631` | **`0.00%` (guaranteed)** |
 | **Spatial Held-Out** *(729.2k hrs, 15 unseen stations)* | `HistGBR` | `0.6358 ± 0.0017` | `31.58` | `0.4816` | `5.46%` |
 | | `UnconstrainedMLP` | `0.5987 ± 0.0036` | `31.42` | `0.3002` | `12.38%` |
 | | `TrinetraPINN (λ=0)` | `0.6055 ± 0.0088` | `31.08` | `0.3710` | `18.32%` |
 | | **`TrinetraPINN (λ=5, severity-weighted)`** | **`0.6194 ± 0.0050`** *(best `0.6265`)* | **`31.65`** | **`0.4769`** | **`3.77%` (3.3× ↓ vs MLP)** |
+| | **`TrinetraHardMonoPINN` (architectural, `WS` masked)** | `0.6085` | `32.23` | **`0.4892` (best)** | **`0.00%` (guaranteed)** |
+
+### 1b. Satellite Cloud-Dropout Robustness & Adaptive Conformal SLAs (`scripts/eval_hard_mono_and_dropout.py`)
+- **All-weather cloud-dropout audit** (zeroing all 6 satellite fire/plume features at inference):
+  - **Temporal OOD (2025):** `R² 0.5998 → 0.5485` (`−0.0513`), `MAE +1.17 µg/m³`, `GRAP-IV F1 0.4631 → 0.3834` (**`+0.080` F1 lift from EO**).
+  - **Spatial Held-Out:** `R² 0.6085 → 0.5403` (`−0.0682`), `MAE +1.33 µg/m³`, `GRAP-IV F1 0.4892 → 0.3594` (**`+0.130` F1 lift from EO on unseen stations**).
+- **Adaptive per-cluster 90% Split Conformal UQ** vs. global `±76.09 µg/m³` band (Temporal 2025, `90.34%` overall coverage): cuts half-width **`−60.3%` on Chennai (`±30.19`)**, **`−56.9%` on Nagpur (`±32.76`)**, **`−53.3%` on MP-Source (`±35.53`)**, **`−47.5%` on Punjab-Source (`±39.98`)**, while keeping Delhi-NCR honestly wide (`±93.01`, `90.29%` cov).
+
+![Hard-Monotonic PINN & Adaptive Conformal SLAs](outputs/trinetra/figures/21_hard_mono_dropout_and_adaptive_uq.png)
 
 ### 2. Learned Physics & Real-Satellite Scientific Findings
 * **Synoptic Transport Lags Dominate Instantaneous Fires:** Across both Temporal and Spatial splits on real NASA FIRMS data, the PINN learned **`frp_lag48` (`2.20`) > `frp_lag24` (`2.01`) > `burn_area_sar` (`1.81`) > `fuel_mask_opt` (`1.53`) > `frp_insat` (`1.33`) > `aod_plume_ocm3` (`0.94`)**, confirming multi-day upwind smoke transport.
@@ -68,7 +78,7 @@ Trained with hybrid log-space + linear Huber loss plus the exact autograd wind-d
 
 ## Production Serving & CI (`src/deploy/api.py`, `Dockerfile`)
 
-Minimal FastAPI service wrapping the **`29.47 KB` INT8 ONNX** `TrinetraPravaahPINN` model (`/health` + `/predict` with strict 25-feature validation):
+Minimal FastAPI service wrapping the **`29.47 KB` INT8 ONNX** `TrinetraPravaahPINN` model (`/health` + `/predict` with strict 25-feature validation, returning `pm25_ugm3`, `p10_ugm3`, `p90_ugm3`, `grap_tier`, and `dominant_driver`):
 
 ```bash
 docker build -t trinetra-api .

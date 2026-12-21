@@ -32,4 +32,9 @@ def test_predict_endpoint_returns_positive_pm25() -> None:
     body = r.json()
     assert body["n_samples"] == 2
     assert len(body["pm25_ugm3"]) == 2
+    assert len(body["p10_ugm3"]) == 2
+    assert len(body["p90_ugm3"]) == 2
+    assert len(body["grap_tier"]) == 2
+    assert len(body["dominant_driver"]) == 2
     assert all(v >= 0.0 for v in body["pm25_ugm3"])
+    assert all(lo <= pm <= hi for lo, pm, hi in zip(body["p10_ugm3"], body["pm25_ugm3"], body["p90_ugm3"]))
