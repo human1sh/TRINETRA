@@ -85,12 +85,45 @@ def main() -> None:
         hgb.fit(X_tr, y_tr)
         p_hgb = hgb.predict(X_te)
 
+        # Compact PyTorch MLP/Residual network on the EXACT same split (200k train / 100k test)
+        import torch
+        import torch.nn as nn
+        torch.manual_seed(42)
+        mu = X_tr.mean(axis=0, keepdims=True)
+        sd = np.maximum(X_tr.std(axis=0, keepdims=True), 1e-5)
+        Xt = torch.from_numpy((X_tr - mu) / sd)
+        yt = torch.from_numpy(y_tr)
+        Xv = torch.from_numpy((X_te - mu) / sd)
+        net = nn.Sequential(
+            nn.Linear(len(cols), 64), nn.SiLU(),
+            nn.Linear(64, 64), nn.SiLU(),
+            nn.Linear(64, 32), nn.SiLU(),
+            nn.Linear(32, 1),
+        )
+        opt = torch.optim.AdamW(net.parameters(), lr=3e-3, weight_decay=1e-4)
+        loss_fn = nn.HuberLoss(delta=25.0)
+        bs = 2048
+        net.train()
+        for _ in range(10):
+            perm = torch.randperm(len(Xt))
+            for i in range(0, len(Xt), bs):
+                idx = perm[i : i + bs]
+                opt.zero_grad()
+                loss = loss_fn(net(Xt[idx]).squeeze(-1), yt[idx])
+                loss.backward()
+                opt.step()
+        net.eval()
+        with torch.no_grad():
+            p_nn = net(Xv).squeeze(-1).numpy()
+
         results[tag] = {
             "n_features": len(cols),
             "ridge_mae": round(float(mean_absolute_error(y_te, p_ridge)), 3),
             "ridge_r2": round(float(r2_score(y_te, p_ridge)), 4),
             "hgb_mae": round(float(mean_absolute_error(y_te, p_hgb)), 3),
             "hgb_r2": round(float(r2_score(y_te, p_hgb)), 4),
+            "mlp_huber_mae": round(float(mean_absolute_error(y_te, p_nn)), 3),
+            "mlp_huber_r2": round(float(r2_score(y_te, p_nn)), 4),
         }
 
     payload = {
@@ -111,7 +144,11 @@ def main() -> None:
     print(f"  cluster_mean   | MAE={results['cluster_mean_baseline']['mae']:.2f}  R2={results['cluster_mean_baseline']['r2']:.4f}")
     for tag in ("met_pblh_only", "pruned_3_fire", "all_6_fire"):
         r = results[tag]
-        print(f"  {tag:14s} | Ridge MAE={r['ridge_mae']:.2f} R2={r['ridge_r2']:.4f} | HGB MAE={r['hgb_mae']:.2f} R2={r['hgb_r2']:.4f}")
+        print(
+            f"  {tag:14s} | Ridge {r['ridge_mae']:.2f}/{r['ridge_r2']:.4f}"
+            f" | HGB {r['hgb_mae']:.2f}/{r['hgb_r2']:.4f}"
+            f" | MLP(Huber) {r['mlp_huber_mae']:.2f}/{r['mlp_huber_r2']:.4f}"
+        )
 
 
 if __name__ == "__main__":
