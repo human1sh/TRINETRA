@@ -97,7 +97,19 @@ Saved to `outputs/trinetra/reports/reanalysis_after_rename.json`.
 | **Pruned 3 fire (`frp_firms`, `frp_lag48`, `fire_count_30d`)** | `51.21` / `0.3135` | **`39.81` / `0.4629`** | `39.95` / `0.4312` |
 | All 6 fire features (redundant) | `50.89` / `0.3187` | `40.19` / `0.4446` *(worse)* | `38.77` / `0.4552` |
 
-- **Honest takeaways:** Dropping the 3 redundant fire features improves `HGB` (`−0.38 µg/m³` MAE, `+0.0183` `R²`), while on a compact neural `MLP (Huber)` baseline **`met + PBLH` alone scores best (`38.73 / 0.4828`)**. Almost all predictive power comes from meteorology + PBLH; fire features give marginal/model-dependent lift. Zero wind-direction monotonicity violations are a **built-in structural constraint** of the architecture, not a learned physical discovery.
+- **Honest takeaways:** Dropping the 3 redundant fire features improves `HGB` (`−0.38 µg/m³` MAE, `+0.0183` `R²`), while on pooled full-year data a compact neural `MLP (Huber)` scores best on `met + PBLH` alone (`38.73 / 0.4828`). **The pooled average hides a sharp seasonal split** (below): fire features deliver massive gains during **post-monsoon *parali* burning (`−12.06 µg/m³` HGB MAE)** and **hurt during winter** (`+6.08 µg/m³`). Zero wind-direction monotonicity violations are a **built-in structural constraint**, not a learned discovery.
+
+### Season & Smoke-Day Breakdown (`scripts/eval_seasonal_smoke_split.py`, Temporal OOD 2025)
+| Slice | `n` rows | `HGB` (`met+PBLH` → `+3 fire`) | `MLP` (`met+PBLH` → `+3 fire`) |
+| :--- | ---: | :---: | :---: |
+| **Smoke days** *(top-25% nonzero `frp_firms`)* | `14,806` | `50.89` → **`47.38`** (`−3.51`) | `50.65` → `50.78` (`+0.13`) |
+| Non-smoke days | `85,194` | `38.66` → `38.50` (`−0.16`) | **`36.65`** → `38.06` (`+1.41`) |
+| **Post-monsoon (*parali* season)** | `16,711` | `65.13` → **`53.07`** (**`−12.06`!**) | `66.64` → **`61.93`** (**`−4.71`!**) |
+| **Winter** *(no crop burning; PBLH trapping)* | `25,328` | **`66.10`** → `72.18` (`+6.08` worse) | **`59.69`** → `68.43` (`+8.74` worse) |
+| Pre-monsoon | `25,669` | `31.30` → `31.31` (`+0.01`) | `29.45` → `30.12` (`+0.67`) |
+| Monsoon | `32,292` | `14.90` → `14.33` (`−0.57`) | `15.21` → `14.04` (`−1.17`) |
+
+- **Defensible claim:** Strong meteorology + PBLH prediction overall, with FIRMS fire features producing large gains **specifically during post-monsoon *parali* burning** (`−12.06 µg/m³` HGB, `−4.71 µg/m³` MLP) while hurting winter non-burning days — plus guaranteed wind-direction monotonicity by construction.
 
 ---
 
