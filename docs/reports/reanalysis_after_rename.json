@@ -1,0 +1,102 @@
+{
+  "fire_feature_cols_all": [
+    "frp_firms",
+    "frp_lag24",
+    "frp_lag48",
+    "fire_count_7d",
+    "frp_weighted_3d",
+    "fire_count_30d"
+  ],
+  "fire_feature_cols_pruned": [
+    "frp_firms",
+    "frp_lag48",
+    "fire_count_30d"
+  ],
+  "collinearity_pearson": {
+    "frp_firms": {
+      "frp_firms": 1.0,
+      "frp_lag24": 0.735,
+      "frp_lag48": 0.764,
+      "fire_count_7d": 0.841,
+      "frp_weighted_3d": 0.949,
+      "fire_count_30d": 0.721
+    },
+    "frp_lag24": {
+      "frp_firms": 0.735,
+      "frp_lag24": 1.0,
+      "frp_lag48": 0.735,
+      "fire_count_7d": 0.85,
+      "frp_weighted_3d": 0.901,
+      "fire_count_30d": 0.734
+    },
+    "frp_lag48": {
+      "frp_firms": 0.764,
+      "frp_lag24": 0.735,
+      "frp_lag48": 1.0,
+      "fire_count_7d": 0.856,
+      "frp_weighted_3d": 0.859,
+      "fire_count_30d": 0.748
+    },
+    "fire_count_7d": {
+      "frp_firms": 0.841,
+      "frp_lag24": 0.85,
+      "frp_lag48": 0.856,
+      "fire_count_7d": 1.0,
+      "frp_weighted_3d": 0.921,
+      "fire_count_30d": 0.861
+    },
+    "frp_weighted_3d": {
+      "frp_firms": 0.949,
+      "frp_lag24": 0.901,
+      "frp_lag48": 0.859,
+      "fire_count_7d": 0.921,
+      "frp_weighted_3d": 1.0,
+      "fire_count_30d": 0.795
+    },
+    "fire_count_30d": {
+      "frp_firms": 0.721,
+      "frp_lag24": 0.734,
+      "frp_lag48": 0.748,
+      "fire_count_7d": 0.861,
+      "frp_weighted_3d": 0.795,
+      "fire_count_30d": 1.0
+    }
+  },
+  "temporal_ood_2025_sample": {
+    "n_train": 200000,
+    "n_test": 100000,
+    "metrics": {
+      "cluster_mean_baseline": {
+        "mae": 60.303,
+        "r2": 0.0783
+      },
+      "met_pblh_only": {
+        "n_features": 6,
+        "ridge_mae": 54.116,
+        "ridge_r2": 0.2843,
+        "hgb_mae": 40.47,
+        "hgb_r2": 0.4617,
+        "mlp_huber_mae": 38.725,
+        "mlp_huber_r2": 0.4828
+      },
+      "pruned_3_fire": {
+        "n_features": 9,
+        "ridge_mae": 51.21,
+        "ridge_r2": 0.3135,
+        "hgb_mae": 39.815,
+        "hgb_r2": 0.4629,
+        "mlp_huber_mae": 39.947,
+        "mlp_huber_r2": 0.4312
+      },
+      "all_6_fire": {
+        "n_features": 12,
+        "ridge_mae": 50.888,
+        "ridge_r2": 0.3187,
+        "hgb_mae": 40.192,
+        "hgb_r2": 0.4446,
+        "mlp_huber_mae": 38.767,
+        "mlp_huber_r2": 0.4552
+      }
+    }
+  }
+}

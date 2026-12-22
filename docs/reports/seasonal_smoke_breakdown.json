@@ -1,0 +1,133 @@
+{
+  "smoke_threshold_frp_firms_p75_nonzero": 6.281,
+  "smoke_vs_nonsmoke": {
+    "smoke_days": {
+      "n": 14806,
+      "metrics": {
+        "hgb_met_pblh_only": {
+          "mae": 50.89,
+          "r2": 0.4321
+        },
+        "mlp_met_pblh_only": {
+          "mae": 50.65,
+          "r2": 0.3466
+        },
+        "hgb_met_pblh_plus_3fire": {
+          "mae": 47.38,
+          "r2": 0.5037
+        },
+        "mlp_met_pblh_plus_3fire": {
+          "mae": 50.78,
+          "r2": 0.3701
+        }
+      }
+    },
+    "non_smoke_days": {
+      "n": 85194,
+      "metrics": {
+        "hgb_met_pblh_only": {
+          "mae": 38.66,
+          "r2": 0.4603
+        },
+        "mlp_met_pblh_only": {
+          "mae": 36.65,
+          "r2": 0.5068
+        },
+        "hgb_met_pblh_plus_3fire": {
+          "mae": 38.5,
+          "r2": 0.445
+        },
+        "mlp_met_pblh_plus_3fire": {
+          "mae": 38.06,
+          "r2": 0.4368
+        }
+      }
+    }
+  },
+  "by_season": {
+    "winter": {
+      "n": 25328,
+      "metrics": {
+        "hgb_met_pblh_only": {
+          "mae": 66.1,
+          "r2": 0.2394
+        },
+        "mlp_met_pblh_only": {
+          "mae": 59.69,
+          "r2": 0.3362
+        },
+        "hgb_met_pblh_plus_3fire": {
+          "mae": 72.18,
+          "r2": 0.0885
+        },
+        "mlp_met_pblh_plus_3fire": {
+          "mae": 68.43,
+          "r2": 0.1577
+        }
+      }
+    },
+    "pre_monsoon": {
+      "n": 25669,
+      "metrics": {
+        "hgb_met_pblh_only": {
+          "mae": 31.3,
+          "r2": 0.15
+        },
+        "mlp_met_pblh_only": {
+          "mae": 29.45,
+          "r2": 0.1746
+        },
+        "hgb_met_pblh_plus_3fire": {
+          "mae": 31.31,
+          "r2": 0.1466
+        },
+        "mlp_met_pblh_plus_3fire": {
+          "mae": 30.12,
+          "r2": 0.1755
+        }
+      }
+    },
+    "monsoon": {
+      "n": 32292,
+      "metrics": {
+        "hgb_met_pblh_only": {
+          "mae": 14.9,
+          "r2": 0.1319
+        },
+        "mlp_met_pblh_only": {
+          "mae": 15.21,
+          "r2": 0.0489
+        },
+        "hgb_met_pblh_plus_3fire": {
+          "mae": 14.33,
+          "r2": 0.1689
+        },
+        "mlp_met_pblh_plus_3fire": {
+          "mae": 14.04,
+          "r2": 0.16
+        }
+      }
+    },
+    "post_monsoon": {
+      "n": 16711,
+      "metrics": {
+        "hgb_met_pblh_only": {
+          "mae": 65.13,
+          "r2": 0.3135
+        },
+        "mlp_met_pblh_only": {
+          "mae": 66.64,
+          "r2": 0.2686
+        },
+        "hgb_met_pblh_plus_3fire": {
+          "mae": 53.07,
+          "r2": 0.5014
+        },
+        "mlp_met_pblh_plus_3fire": {
+          "mae": 61.93,
+          "r2": 0.2958
+        }
+      }
+    }
+  }
+}

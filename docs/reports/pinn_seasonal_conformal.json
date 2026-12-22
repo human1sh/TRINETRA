@@ -1,0 +1,50 @@
+{
+  "pooled": {
+    "mae": 31.37,
+    "r2": 0.6432,
+    "conformal_90_global_q": 82.6,
+    "conformal_90_global_coverage_pct": 91.5
+  },
+  "smoke_vs_nonsmoke": {
+    "smoke_days": {
+      "n": 14806,
+      "mae": 40.47,
+      "r2": 0.5603
+    },
+    "non_smoke_days": {
+      "n": 85194,
+      "mae": 29.79,
+      "r2": 0.6572
+    }
+  },
+  "by_season_conformal": {
+    "winter": {
+      "n": 25328,
+      "mae": 49.55,
+      "r2": 0.5378,
+      "seasonal_q90_ugm3": 115.2,
+      "seasonal_coverage_pct": 90.7
+    },
+    "pre_monsoon": {
+      "n": 25669,
+      "mae": 25.47,
+      "r2": 0.3414,
+      "seasonal_q90_ugm3": 58.3,
+      "seasonal_coverage_pct": 91.7
+    },
+    "monsoon": {
+      "n": 32292,
+      "mae": 13.12,
+      "r2": 0.2716,
+      "seasonal_q90_ugm3": 31.3,
+      "seasonal_coverage_pct": 93.0
+    },
+    "post_monsoon": {
+      "n": 16711,
+      "mae": 48.17,
+      "r2": 0.5311,
+      "seasonal_q90_ugm3": 124.0,
+      "seasonal_coverage_pct": 91.3
+    }
+  }
+}
