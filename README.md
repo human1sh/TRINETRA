@@ -111,6 +111,21 @@ Saved to `outputs/trinetra/reports/reanalysis_after_rename.json`.
 
 - **Defensible claim:** Strong meteorology + PBLH prediction overall, with FIRMS fire features producing large gains **specifically during post-monsoon *parali* burning** (`−12.06 µg/m³` HGB, `−4.71 µg/m³` MLP) while hurting winter non-burning days — plus guaranteed wind-direction monotonicity by construction.
 
+### Real `TrinetraPravaahPINN` Season × Smoke-Day & Seasonal 90% Conformal Calibration (`scripts/eval_pinn_seasonal_conformal.py`)
+*Full 25-feature PINN (includes `NO2/SO2/CO/O3` co-pollutants + cluster indicators + box-model backbone; exact same `200k / 100k` Temporal OOD 2025 split):*
+
+| Slice | `n` rows | `PINN` MAE (`µg/m³`) | `PINN` `R²` | Seasonal `q90` Half-Width | Empirical Coverage (Target `90%`) |
+| :--- | ---: | :---: | :---: | :---: | :---: |
+| **Pooled (all 2025)** | `100,000` | **`31.37`** | **`0.6432`** | `±82.6` *(global)* | **`91.5%`** |
+| **Smoke days** | `14,806` | `40.47` | `0.5603` | — | — |
+| Non-smoke days | `85,194` | `29.79` | `0.6572` | — | — |
+| **Winter** | `25,328` | `49.55` | `0.5378` | `±115.2` | **`90.7%`** |
+| **Pre-monsoon** | `25,669` | `25.47` | `0.3414` | `±58.3` | **`91.7%`** |
+| **Monsoon** | `32,292` | `13.12` | `0.2716` | `±31.3` | **`93.0%`** |
+| **Post-monsoon (*parali*)** | `16,711` | `48.17` | `0.5311` | `±124.0` | **`91.3%`** |
+
+*(Note: PINN uses co-pollutants + cluster indicators in addition to `met+PBLH+fire`, so the `31.37` vs `38.73–39.81` gap reflects both the physics backbone **and** the extra co-pollutant channels.)*
+
 ---
 
 ## Production Serving & CI (`src/deploy/api.py`, `Dockerfile`)
