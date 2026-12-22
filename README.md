@@ -124,7 +124,21 @@ Saved to `outputs/trinetra/reports/reanalysis_after_rename.json`.
 | **Monsoon** | `32,292` | `13.12` | `0.2716` | `±31.3` | **`93.0%`** |
 | **Post-monsoon (*parali*)** | `16,711` | `48.17` | `0.5311` | `±124.0` | **`91.3%`** |
 
-*(Note: PINN uses co-pollutants + cluster indicators in addition to `met+PBLH+fire`, so the `31.37` vs `38.73–39.81` gap reflects both the physics backbone **and** the extra co-pollutant channels.)*
+*(Note: PINN uses co-pollutants + cluster indicators in addition to `met+PBLH+fire`, so the `31.37` vs `38.73–39.81` gap reflects those extra channels — tested directly in the matched 2×2 ablation below.)*
+
+### 2×2 Attribution Ablation: Architecture × Fire Features (`scripts/eval_pinn_attribution_ablation.py` → `docs/reports/pinn_attribution_ablation.json`)
+Identical 2025 temporal OOD split (`170k train / 100k test`, `seed=42`), exact same 25 `FEATURE_NAMES`, matched `[64, 64, 32]` hidden dims for MLP, and L1-loss `HGB`:
+
+| Model | Condition (`n_feat`) | MAE (µg/m³) | R² | Smoke MAE | Non-smoke MAE | Monsoon R² |
+|---|---|---:|---:|---:|---:|---:|
+| **`HGB` (matched)** | `with_fire` (`25`) | **`29.99`** | `0.6605` | `39.21` | **`28.39`** | **`0.2865`** |
+| **`HGB` (matched)** | `no_fire` (`19`) | **`30.02`** | **`0.6660`** | **`38.01`** | `28.63` | `0.2635` |
+| `MLP` (matched) | `with_fire` (`25`) | `31.83` | `0.6550` | `41.36` | `30.17` | `0.2110` |
+| `MLP` (matched) | `no_fire` (`19`) | `31.98` | `0.6568` | `39.06` | `30.75` | `0.2046` |
+| `TrinetraPravaahPINN` | `with_fire` (`25`) | `31.37` | `0.6432` | `40.47` | `29.79` | `0.2716` |
+| `TrinetraPravaahPINN` | `no_fire` (`19`) | `31.68` | `0.6361` | `40.37` | `30.17` | `0.2778` |
+
+- **What this settles:** (1) The earlier `31.37` vs `38.73–39.81` gap came from the **19 gas/calendar/cluster features**, not the PINN architecture — matched **`HGB` beats `PINN`** (`MAE 29.99` vs `31.37`, `R² 0.6605` vs `0.6432`), while `PINN` narrowly edges matched `MLP` on MAE (`31.37` vs `31.83`) and monsoon R² (`0.2716` vs `0.2110`). (2) **The 6 fire features add minimal pooled gain (`−0.03` to `−0.31 µg/m³` MAE)** and slightly *hurt* smoke-day MAE across all three models (`HGB 38.01 → 39.21`, `MLP 39.06 → 41.36`, `PINN 40.37 → 40.47`).
 
 ---
 

@@ -1,0 +1,59 @@
+{
+  "split": "OOD 2025 (170k train / 100k test, seed=42), matched 25 FEATURE_NAMES",
+  "fire_cols_zeroed": [
+    "frp_firms",
+    "frp_lag24",
+    "frp_lag48",
+    "fire_count_7d",
+    "frp_weighted_3d",
+    "fire_count_30d"
+  ],
+  "results": {
+    "with_fire": {
+      "hgb_matched": {
+        "mae": 29.99,
+        "r2": 0.6605,
+        "smoke_mae": 39.21,
+        "nonsmoke_mae": 28.39,
+        "monsoon_r2": 0.2865
+      },
+      "mlp_matched": {
+        "mae": 31.83,
+        "r2": 0.655,
+        "smoke_mae": 41.36,
+        "nonsmoke_mae": 30.17,
+        "monsoon_r2": 0.211
+      },
+      "pinn": {
+        "mae": 31.37,
+        "r2": 0.6432,
+        "smoke_mae": 40.47,
+        "nonsmoke_mae": 29.79,
+        "monsoon_r2": 0.2716
+      }
+    },
+    "no_fire": {
+      "hgb_matched": {
+        "mae": 30.02,
+        "r2": 0.666,
+        "smoke_mae": 38.01,
+        "nonsmoke_mae": 28.63,
+        "monsoon_r2": 0.2635
+      },
+      "mlp_matched": {
+        "mae": 31.98,
+        "r2": 0.6568,
+        "smoke_mae": 39.06,
+        "nonsmoke_mae": 30.75,
+        "monsoon_r2": 0.2046
+      },
+      "pinn": {
+        "mae": 31.68,
+        "r2": 0.6361,
+        "smoke_mae": 40.37,
+        "nonsmoke_mae": 30.17,
+        "monsoon_r2": 0.2778
+      }
+    }
+  }
+}
