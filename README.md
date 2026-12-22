@@ -27,7 +27,28 @@ Trained with hybrid log-space + linear Huber loss plus the exact autograd wind-d
 
 ## Verified Benchmark Results (Real 2019–2025 CPCB + Real FIRMS + Real ERA5 PBLH, 3 Seeds)
 
-### 1. Predictive Accuracy vs. Physical Consistency
+### 0. Matched 25-Feature Attribution Ablation (`outputs/trinetra/reports/pinn_attribution_ablation.json`, lead comparison)
+On identical `OOD 2025` split (`170k` train / `100k` test, `seed=42`, same 25 features), **gradient boosting (`HistGBR`) beats both the `PINN` and `MLP` on MAE and $R^2$**, and zeroing the 6 FIRMS fire features moves MAE by only `0.03–0.31 µg/m³`. Lead with **physical consistency (`0.00%` wind-dilution violations)** and **adaptive 90% split conformal intervals**, not raw MAE superiority.
+
+| Model (25 matched features) | With Fire MAE / $R^2$ | No Fire MAE / $R^2$ | Smoke MAE (with / no fire) | Monsoon $R^2$ (with / no fire) |
+| :--- | ---: | ---: | ---: | ---: |
+| **`HistGBR` (matched)** | **`29.99 / 0.6605`** | `30.02 / 0.6660` | `39.21 / 38.01` | `0.2865 / 0.2635` |
+| `PINN` | `31.37 / 0.6432` | `31.68 / 0.6361` | `40.47 / 40.37` | `0.2716 / 0.2778` |
+| `MLP` (matched) | `31.83 / 0.6550` | `31.98 / 0.6568` | `41.36 / 39.06` | `0.2110 / 0.2046` |
+
+#### Seasonal 90% Conformal Coverage & Smoke-Day Satellite Lift (`pinn_seasonal_conformal.json`, `seasonal_smoke_breakdown.json`)
+| Season (`n`) | PINN MAE / $R^2$ | Seasonal `q90` (±µg/m³) | Coverage |
+| :--- | :---: | :---: | :---: |
+| **Winter** (`25,328`) | `49.55 / 0.5378` | `±115.2` | `90.7%` |
+| **Pre-Monsoon** (`25,669`) | `25.47 / 0.3414` | `±58.3` | `91.7%` |
+| **Monsoon** (`32,292`) | `13.12 / 0.2716` | **`±31.3`** | `93.0%` |
+| **Post-Monsoon** (`16,711`) | `48.17 / 0.5311` | `±124.0` | `91.3%` |
+
+- **Where fire features actually help (`FRP ≥ 6.28` smoke days, `n=14,806`):** `HistGBR` improves **`MAE 50.89 → 47.38` (`R² 0.432 → 0.504`, `+0.072`)** on smoke days, vs. nearly flat on non-smoke days (`38.66 → 38.50`).
+- **Operational GRAP-IV Alert Metrics (`onnx_benchmark_summary.json`, INT8 passed guardrail):** **`Precision = 0.5739`**, **`Recall = 0.4459`**, **`F1 = 0.5019`** (`0.00%` negative predictions).
+- **Real CPCB Station Data-Quality Audit (`scripts/audit_station_qa.py` → `station_qa_audit.json`, `4.68M` rows / `83` stations):** global `PM2.5` missingness **`15.42%`** (`at: 46.65%`, `ws/rh/wd: ~27.4%`), **`5` stations** with `>1%` stuck-sensor `6h` flatlines (worst: `site_5856` `4.21%`, `site_5395` `3.93%`, `site_5393` `2.94%`), **`15` stations** with physical outliers (`<0` or `>999 µg/m³`), and worst missingness at `site_5618` (`83.01%`).
+
+### 1. Predictive Accuracy vs. Physical Consistency (Full Multi-Seed Runs)
 
 | Split | Model | $R^2$ ↑ | MAE ($\mu\text{g/m}^3$) ↓ | GRAP-IV F1 ↑ | Wind-Dilution Violations (%) ↓ |
 | :--- | :--- | ---: | ---: | ---: | ---: |
@@ -188,3 +209,9 @@ python3 main.py sovereign
   * `16_nagpur_executive_pitch.png` — 4-panel Nagpur NMC/MPCB/NEERI pitch (NCAP gap, 12h MP→Nagpur lag, Spring 2025 conformal forecast, wind rose)
   * `17_delhi_conformal_episode.png` — 2025 Delhi-NCR Oct–Nov peak *parali* episode + 90% conformal UQ + real FIRMS FRP
   * `18_punjab_source_satellite_map.png` & `19_mp_source_satellite_map.png` — Dedicated source-belt satellite fire maps
+
+---
+
+## What a Hiring Team Can Reuse Tomorrow
+- **Deployable API & Model:** `src/deploy/api.py` (FastAPI with per-cluster 90% split conformal widths) and `ONNX INT8` `TrinetraPravaahPINN` (`29.5 KB`, `p50=0.326 ms`, guardrail passed: `+0.006 µg/m³` MAE drift).
+- **Verified Audits & Reports:** `outputs/trinetra/reports/pinn_attribution_ablation.json` (matched 25-feature `HistGBR` lead), `pinn_seasonal_conformal.json`, `seasonal_smoke_breakdown.json`, `onnx_benchmark_summary.json`, and `station_qa_audit.json` (`4.68M` rows / `83` stations).
