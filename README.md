@@ -85,6 +85,22 @@ Trained with hybrid log-space + linear Huber loss plus the exact autograd wind-d
 
 ---
 
+## Reanalysis After Fire-Feature Renames (`scripts/eval_reanalysis_after_rename.py`)
+Saved to `outputs/trinetra/reports/reanalysis_after_rename.json`.
+- **High collinearity confirmed:** All 6 fire features derive from the same NASA FIRMS daily table. `frp_weighted_3d` correlates at `r = 0.949` with `frp_firms` and `r = 0.921` with `fire_count_7d`; `fire_count_7d` correlates at `r = 0.841–0.921` with every other fire feature.
+- **Temporal OOD 2025 comparison (`n_train = 200k`, `n_test = 100k` real CPCB + ERA5 + FIRMS rows):**
+
+| Feature Set | `Ridge` MAE / `R²` | `HistGradientBoosting` MAE / `R²` |
+| :--- | :---: | :---: |
+| `cluster_mean` baseline | `60.30` / `0.0783` | — |
+| `met + PBLH` only (no fire) | `54.12` / `0.2843` | `40.47` / `0.4617` |
+| **Pruned 3 fire (`frp_firms`, `frp_lag48`, `fire_count_30d`)** | `51.21` / `0.3135` | **`39.81` / `0.4629`** |
+| All 6 fire features (redundant) | `50.89` / `0.3187` | `40.19` / `0.4446` *(worse)* |
+
+- **Honest takeaways:** Dropping the 3 redundant fire features **improves** `HGB` (`−0.38 µg/m³` MAE, `+0.0183` `R²`). Most predictive power comes from meteorology + PBLH (`R² 0.4617`), with fire features adding modest incremental lift (`+0.66 µg/m³` MAE). Zero wind-direction monotonicity violations are a **built-in structural constraint** of the architecture, not a learned physical discovery.
+
+---
+
 ## Production Serving & CI (`src/deploy/api.py`, `Dockerfile`)
 
 Minimal FastAPI service wrapping the **`29.47 KB` INT8 ONNX** `TrinetraPravaahPINN` model (`/health` + `/predict` with strict 25-feature validation, returning `pm25_ugm3`, `p10_ugm3`, `p90_ugm3`, `grap_tier`, and `dominant_driver`):
