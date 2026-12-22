@@ -221,8 +221,8 @@ def run_attribution_audit(cfg: dict[str, Any]) -> dict[str, Any]:
                 "upwind_burning_phys_ci90": _bootstrap_ci90(burn_arr_phys),
                 "upwind_burning_full_ugm3": round(burn_delta_full, 2),
                 "upwind_burning_share_pct": round(burn_share_pct, 2),
-                "mean_frp_insat": round(float(df_test.loc[sm, "frp_insat"].mean()), 2),
-                "mean_burn_area_sar": round(float(df_test.loc[sm, "burn_area_sar"].mean()), 2),
+                "mean_frp_firms": round(float(df_test.loc[sm, "frp_firms"].mean()), 2),
+                "mean_fire_count_7d": round(float(df_test.loc[sm, "fire_count_7d"].mean()), 2),
                 "mean_pblh_m": round(float(df_test.loc[sm, "pblh"].mean()), 1),
             }
         results_by_cluster[str(cl)] = cl_entry

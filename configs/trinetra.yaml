@@ -65,12 +65,12 @@ data:
   meteo_features: ["ws", "rh", "at", "sr", "pblh"]
   copollutant_features: ["no2", "so2", "co", "ozone"]
   satellite_features:
-    - "frp_insat"
+    - "frp_firms"
     - "frp_lag24"
     - "frp_lag48"
-    - "burn_area_sar"
-    - "aod_plume_ocm3"
-    - "fuel_mask_opt"
+    - "fire_count_7d"
+    - "frp_weighted_3d"
+    - "fire_count_30d"
 
 satellite:
   firms_url_template: "https://firms.modaps.eosdis.nasa.gov/data/country/modis/{year}/modis_{year}_India.csv"

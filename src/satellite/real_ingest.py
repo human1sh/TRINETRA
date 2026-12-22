@@ -84,20 +84,20 @@ def ingest_real_firms_fires(cfg: dict[str, Any], force: bool = False) -> tuple[P
         d["cluster"] = cl
         # Log-compress raw MW sum for numerical stability while preserving exact 0 = no fire
         frp_log = np.log1p(d["frp_sum_mw"].to_numpy(dtype=np.float64))
-        d["frp_insat"] = frp_log.astype(np.float32)
+        d["frp_firms"] = frp_log.astype(np.float32)
         # Causal 24h & 48h upwind advection lags (smoke burned yesterday arrives today)
-        d["frp_lag24"] = d["frp_insat"].shift(1).fillna(0.0).astype(np.float32)
-        d["frp_lag48"] = d["frp_insat"].shift(2).fillna(0.0).astype(np.float32)
-        # 7-day rolling burned-scar persistence (SAR-detectable cumulative harvest/burn scar)
-        d["burn_area_sar"] = np.log1p(
+        d["frp_lag24"] = d["frp_firms"].shift(1).fillna(0.0).astype(np.float32)
+        d["frp_lag48"] = d["frp_firms"].shift(2).fillna(0.0).astype(np.float32)
+        # 7-day rolling fire count persistence (derived from FIRMS fire_count)
+        d["fire_count_7d"] = np.log1p(
             d["fire_count"].rolling(window=7, min_periods=1).sum().to_numpy(dtype=np.float64)
         ).astype(np.float32)
-        # 3-day weighted plume optical depth load (OCM-3 smoke plume accumulation)
-        d["aod_plume_ocm3"] = (
-            0.50 * d["frp_insat"] + 0.35 * d["frp_lag24"] + 0.15 * d["frp_lag48"]
+        # 3-day weighted fire radiative power (derived from FIRMS FRP + lags)
+        d["frp_weighted_3d"] = (
+            0.50 * d["frp_firms"] + 0.35 * d["frp_lag24"] + 0.15 * d["frp_lag48"]
         ).astype(np.float32)
-        # 30-day seasonal fuel/burning envelope (Resourcesat optical crop/fuel context)
-        d["fuel_mask_opt"] = np.log1p(
+        # 30-day rolling mean fire count (derived from FIRMS fire_count)
+        d["fire_count_30d"] = np.log1p(
             d["fire_count"].rolling(window=30, min_periods=1).mean().to_numpy(dtype=np.float64)
         ).astype(np.float32)
         frames.append(
@@ -107,12 +107,12 @@ def ingest_real_firms_fires(cfg: dict[str, Any], force: bool = False) -> tuple[P
                     "date",
                     "frp_sum_mw",
                     "fire_count",
-                    "frp_insat",
+                    "frp_firms",
                     "frp_lag24",
                     "frp_lag48",
-                    "burn_area_sar",
-                    "aod_plume_ocm3",
-                    "fuel_mask_opt",
+                    "fire_count_7d",
+                    "frp_weighted_3d",
+                    "fire_count_30d",
                 ]
             ]
         )

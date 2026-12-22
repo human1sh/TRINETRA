@@ -21,13 +21,20 @@ import pandas as pd
 from src.trinetra_config import resolve_path
 
 SATELLITE_FEATURE_COLS: list[str] = [
-    "frp_insat",
+    "frp_firms",
     "frp_lag24",
     "frp_lag48",
-    "burn_area_sar",
-    "aod_plume_ocm3",
-    "fuel_mask_opt",
+    "fire_count_7d",
+    "frp_weighted_3d",
+    "fire_count_30d",
 ]
+
+LEGACY_FEATURE_RENAME: dict[str, str] = {
+    "frp_insat": "frp_firms",
+    "burn_area_sar": "fire_count_7d",
+    "aod_plume_ocm3": "frp_weighted_3d",
+    "fuel_mask_opt": "fire_count_30d",
+}
 
 
 def _angular_alignment(wd_deg: np.ndarray, center_deg: float, half_width_deg: float) -> np.ndarray:
@@ -84,7 +91,7 @@ def attach_isro_burning_features(
     meta_real = sat_dir / "upwind_satellite_features.meta.json"
 
     if parquet_real.exists() and "timestamp_ist" in out.columns:
-        sat_df = pd.read_parquet(parquet_real)
+        sat_df = pd.read_parquet(parquet_real).rename(columns=LEGACY_FEATURE_RENAME)
         sat_df["date"] = pd.to_datetime(sat_df["date"]).dt.strftime("%Y-%m-%d")
         out["_date_key"] = pd.to_datetime(out["timestamp_ist"]).dt.strftime("%Y-%m-%d")
         keep_cols = ["cluster", "date", *[c for c in SATELLITE_FEATURE_COLS if c in sat_df.columns]]
@@ -109,7 +116,7 @@ def attach_isro_burning_features(
             if col not in merged.columns:
                 merged[col] = np.float32(0.0)
             merged[col] = merged[col].fillna(0.0).clip(lower=0.0).astype(np.float32)
-        merged["aod_plume_ocm3"] = (merged["aod_plume_ocm3"].to_numpy(dtype=np.float32) * (0.35 + 0.65 * upwind_w)).astype(np.float32)
+        merged["frp_weighted_3d"] = (merged["frp_weighted_3d"].to_numpy(dtype=np.float32) * (0.35 + 0.65 * upwind_w)).astype(np.float32)
 
         real_meta: dict[str, Any] = {}
         if meta_real.exists():
@@ -144,12 +151,12 @@ def attach_isro_burning_features(
         seas = ka * _circular_gaussian(doy[m], float(sec["peak_kharif_doy"]), 18.0) + ra * _circular_gaussian(doy[m], float(sec["peak_rabi_doy"]), 18.0)
         uw = _angular_alignment(wd[m], float(sec["center_deg"]), float(sec["half_width_deg"]))
         frp_val = np.log1p(120.0 * seas * diurnal_burn[m] * (0.3 + 0.7 * uw))
-        out.loc[m, "frp_insat"] = frp_val.astype(np.float32)
+        out.loc[m, "frp_firms"] = frp_val.astype(np.float32)
         out.loc[m, "frp_lag24"] = (0.92 * frp_val).astype(np.float32)
         out.loc[m, "frp_lag48"] = (0.85 * frp_val).astype(np.float32)
-        out.loc[m, "burn_area_sar"] = np.log1p(85.0 * seas).astype(np.float32)
-        out.loc[m, "aod_plume_ocm3"] = (frp_val * uw * np.clip(ws[m] / (ws[m] + 1.2), 0.15, 1.0)).astype(np.float32)
-        out.loc[m, "fuel_mask_opt"] = np.log1p(30.0 * seas).astype(np.float32)
+        out.loc[m, "fire_count_7d"] = np.log1p(85.0 * seas).astype(np.float32)
+        out.loc[m, "frp_weighted_3d"] = (frp_val * uw * np.clip(ws[m] / (ws[m] + 1.2), 0.15, 1.0)).astype(np.float32)
+        out.loc[m, "fire_count_30d"] = np.log1p(30.0 * seas).astype(np.float32)
 
     meta = {"source_mode": "physical_prior_proxy", "pblh_mode": pblh_mode, "features": SATELLITE_FEATURE_COLS}
     return out, meta

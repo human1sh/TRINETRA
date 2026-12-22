@@ -408,7 +408,7 @@ def plot_all_cities_diagnostics(cfg: dict[str, Any]) -> list[str]:
     if not del_te.empty:
         del_te["pred"] = predict_torch_batched(model, prep.transform_raw(del_te))
         del_te["date"] = pd.to_datetime(del_te["timestamp_ist"]).dt.date
-        daily = del_te.groupby("date").agg(obs=("pm25", "mean"), pred=("pred", "mean"), frp=("frp_insat", "mean")).reset_index()
+        daily = del_te.groupby("date").agg(obs=("pm25", "mean"), pred=("pred", "mean"), frp=("frp_firms", "mean")).reset_index()
         q_del = float(attr["clusters"]["Delhi-NCR"]["conformal_90_halfwidth_ugm3"])
 
         fig, ax = plt.subplots(figsize=(12.5, 4.8))

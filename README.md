@@ -7,7 +7,7 @@
 
 **TRINETRA** is a unified, self-contained **Space-to-Ground Earth Observation & Scientific Machine Learning (SciML)** system that couples:
 1. **Real Multi-Wavelength Satellite Fire, Plume & Co-Registration Pipeline:**
-   - **Real 2019–2025 Active Fires:** NASA FIRMS MODIS Collection 6.1 Thermal IR (`3.9 / 11 µm`) India fire detections aggregated over upwind fetch boxes with **24h & 48h synoptic advection lags** (`frp_insat`, `frp_lag24`, `frp_lag48`, `burn_area_sar`, `aod_plume_ocm3`, `fuel_mask_opt`), drop-in compatible with ISRO MOSDAC `INSAT-3DR` / Bhoonidhi `EOS-04` & `OCM-3`.
+   - **Real 2019–2025 Active Fires:** NASA FIRMS MODIS Collection 6.1 Thermal IR (`3.9 / 11 µm`) India fire detections aggregated over upwind fetch boxes into fire radiative power (FRP), fire count, and **24h & 48h synoptic advection lags** (`frp_firms`, `frp_lag24`, `frp_lag48`, `fire_count_7d`, `frp_weighted_3d`, `fire_count_30d`). All six features are derived from NASA FIRMS fire counts and FRP (not SAR, OCM-3, or optical imagery).
    - **Real Satellite Imagery Visualizations:** Gap-free NASA GIBS `VIIRS` / `MODIS` True Color satellite maps overlaid with real FIRMS Thermal IR hotspots over **Punjab → Delhi-NCR**, **MP/Vidarbha → Nagpur**, and **Chennai**.
    - **ISRO Multi-Sensor Co-Registration & Radiometric Mosaicking (`src/isro_pipeline.py`):** Oriented-gradient masked NCC (`EOS-04` C-band SAR ↔ Optical) and `RadNormUNet` for `Resourcesat-2/2A` (`AWiFS`, `LISS-III`, `LISS-IV`).
 2. **Per-Cluster Space-to-Ground Atmospheric Dispersion PINN (Integrated `PRAVAAH`):**
@@ -61,7 +61,7 @@ Trained with hybrid log-space + linear Huber loss plus the exact autograd wind-d
 ![Feature Ablation & Lead-Time Forecasting](outputs/trinetra/figures/22_v3_ablation_and_forecast_skill.png)
 
 ### 2. Learned Physics & Real-Satellite Scientific Findings
-* **Synoptic Transport Lags Dominate Instantaneous Fires:** Across both Temporal and Spatial splits on real NASA FIRMS data, the PINN learned **`frp_lag48` (`2.20`) > `frp_lag24` (`2.01`) > `burn_area_sar` (`1.81`) > `fuel_mask_opt` (`1.53`) > `frp_insat` (`1.33`) > `aod_plume_ocm3` (`0.94`)**, confirming multi-day upwind smoke transport.
+* **Synoptic Transport Lags Dominate Instantaneous Fires:** Across both Temporal and Spatial splits on real NASA FIRMS data, the PINN learned **`frp_lag48` (`2.20`) > `frp_lag24` (`2.01`) > `fire_count_7d` (`1.81`) > `fire_count_30d` (`1.53`) > `frp_firms` (`1.33`) > `frp_weighted_3d` (`0.94`)**, confirming multi-day upwind smoke transport.
 * **Learned Per-Cluster Basin Physics:** `Delhi-NCR` learned the highest background floor (`C_bg = 22.95 µg/m³`) and lowest mixing velocity (`v0 = 0.96 m/s`), while coastal `Chennai` learned the lowest floor (`15.34 µg/m³`) and higher ventilation (`1.59–2.23 m/s`), with ERA5 boundary-layer dilution `beta_pblh = 0.345 / km`.
 * **Ground-Truth Source → Receptor Transport Lags:** Direct 6-hourly CPCB cross-correlation jumps sharply when shifting upwind source states forward in time — **`Punjab-Source → Delhi-NCR` (Oct–Nov): `0h r=0.51 → 6h peak r=0.704` (`daily r=0.759`)**, and **`MP-Source → Nagpur` (Apr–May): `0h r=0.30 → 6h peak r=0.418` (`daily r=0.461`)**.
 

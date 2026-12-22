@@ -77,8 +77,8 @@ def test_isro_burning_features_seasonality_and_control() -> None:
         assert (enriched[col] >= 0.0).all()
 
     # Delhi-NCR Nov NW-wind parali signal must strongly exceed Chennai coastal control
-    delhi_nov = enriched.loc[(enriched["cluster"] == "Delhi-NCR") & (enriched["month"] == 11), "frp_insat"].mean()
-    chennai_nov = enriched.loc[(enriched["cluster"] == "Chennai") & (enriched["month"] == 11), "frp_insat"].mean()
+    delhi_nov = enriched.loc[(enriched["cluster"] == "Delhi-NCR") & (enriched["month"] == 11), "frp_firms"].mean()
+    chennai_nov = enriched.loc[(enriched["cluster"] == "Chennai") & (enriched["month"] == 11), "frp_firms"].mean()
     assert delhi_nov > 2.0 * chennai_nov
 
 
